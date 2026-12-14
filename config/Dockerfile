@@ -1,19 +1,24 @@
-FROM rust:alpine AS binaries
+FROM alpine:latest AS binaries
 
-ARG RPING_VERSION=0.9.0
-ARG FLOWSPECD_VERSION=0.1.1-dev
+ARG TARGETARCH
+ARG RPING_VERSION=0.10.0
+ARG FLOWSPECD_VERSION=0.2.0
 ARG RUSTFLOW_VERSION=0.24.0
 
-RUN apk add --no-cache build-base git
+RUN apk add --no-cache curl
 RUN set -eux; \
+    case "$TARGETARCH" in \
+        amd64) target=x86_64-unknown-linux-musl ;; \
+        arm64) target=aarch64-unknown-linux-musl ;; \
+        *) echo "Unsupported architecture: $TARGETARCH" >&2; exit 1 ;; \
+    esac; \
     mkdir -p /out; \
     for release in "rping:v${RPING_VERSION}" "flowspecd:v${FLOWSPECD_VERSION}" "rustflow:v${RUSTFLOW_VERSION}"; do \
         tool="${release%%:*}"; \
         version="${release#*:}"; \
-        git clone --depth 1 --branch "$version" "https://github.com/meirdev/${tool}.git" "/src/${tool}"; \
-        cargo build --locked --release --manifest-path "/src/${tool}/Cargo.toml" --bin "$tool"; \
-        cp "/src/${tool}/target/release/${tool}" /out/; \
-        rm -rf "/src/${tool}"; \
+        curl -fsSL -o "/out/${tool}" \
+            "https://github.com/meirdev/${tool}/releases/download/${version}/${tool}-${target}"; \
+        chmod +x "/out/${tool}"; \
     done
 
 FROM alpine:latest
