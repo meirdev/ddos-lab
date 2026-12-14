@@ -90,7 +90,7 @@ services:
       mgmt-net:
         ipv4_address: 10.0.3.40
     command: >
-      rustflow collect -t netflow -p 9995 -f common --metrics-port 9102
+      rustflow collect --input netflow://0.0.0.0:9995 -f common --metrics-port 9102
 
 networks:
   attack-net:
